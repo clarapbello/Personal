@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visor · Trabajo diario</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#1a1d24; --card2:#22262f; --line:#2c313b;
+    --txt:#e8eaed; --muted:#9aa3b2; --accent:#4f9dff; --green:#36c98c;
+    --red:#ff6b6b; --amber:#f5b942;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:var(--bg); color:var(--txt); padding:28px 18px; line-height:1.45;
+  }
+  .wrap{max-width:880px; margin:0 auto;}
+  h1{font-size:20px; margin:0 0 2px;}
+  .sub{color:var(--muted); font-size:13px; margin:0 0 22px;}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:18px;}
+  .row{display:flex; gap:14px; flex-wrap:wrap;}
+  .field{flex:1; min-width:160px;}
+  label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px; text-transform:uppercase; letter-spacing:.04em;}
+  select,input,textarea{
+    width:100%; background:var(--card2); border:1px solid var(--line); color:var(--txt);
+    border-radius:9px; padding:11px 12px; font-size:14px; font-family:inherit;
+  }
+  textarea{resize:vertical; min-height:70px;}
+  select:focus,input:focus,textarea:focus{outline:none; border-color:var(--accent);}
+
+  .clock{text-align:center; padding:8px 0 14px;}
+  .timer{font-size:54px; font-weight:600; font-variant-numeric:tabular-nums; letter-spacing:.02em;}
+  .timer.run{color:var(--green);}
+  .nowline{color:var(--muted); font-size:13px; margin-top:2px;}
+
+  .btns{display:flex; gap:12px; margin-top:18px;}
+  button{
+    flex:1; border:none; border-radius:10px; padding:14px; font-size:15px; font-weight:600;
+    cursor:pointer; color:#fff; transition:filter .15s, opacity .15s;
+  }
+  button:hover{filter:brightness(1.08);}
+  button:disabled{opacity:.4; cursor:not-allowed; filter:none;}
+  .start{background:var(--green);}
+  .stop{background:var(--red);}
+  .reset{background:var(--card2); color:var(--muted); border:1px solid var(--line); flex:0 0 auto; padding:14px 18px;}
+
+  .times{display:flex; gap:14px; margin-top:16px;}
+  .times .field{min-width:120px;}
+
+  table{width:100%; border-collapse:collapse; margin-top:6px; font-size:13px;}
+  th,td{border:1px solid var(--line); padding:9px 10px; text-align:left; vertical-align:top;}
+  th{background:var(--card2); color:var(--muted); font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.04em;}
+  td.num{font-variant-numeric:tabular-nums; white-space:nowrap;}
+  tr.empty td{color:var(--muted); text-align:center; font-style:italic;}
+  td[contenteditable]{cursor:text;}
+  td[contenteditable]:hover{background:var(--card2);}
+  td[contenteditable]:focus{outline:2px solid var(--accent); outline-offset:-2px; background:var(--card2);}
+  td .celda-sel{background:var(--card2); border:1px solid var(--line); color:var(--txt); border-radius:6px; padding:5px 6px; font-size:13px; width:100%;}
+  td.total{color:var(--amber); font-weight:600;}
+  .del{background:none; border:none; color:var(--red); cursor:pointer; font-size:16px; padding:0; flex:none; font-weight:400;}
+
+  .toolbar{display:flex; gap:10px; align-items:center; margin-bottom:12px; flex-wrap:wrap;}
+  .toolbar h2{font-size:15px; margin:0; flex:1;}
+  .copybtn{flex:0 0 auto; background:var(--accent); padding:10px 16px; font-size:13px;}
+  .hint{color:var(--muted); font-size:12px; margin-top:10px;}
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%);
+    background:var(--green); color:#06281c; padding:12px 22px; border-radius:10px;
+    font-weight:600; font-size:14px; opacity:0; pointer-events:none; transition:opacity .25s;
+  }
+  .toast.show{opacity:1;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Trabajo diario</h1>
+  <p class="sub">Pon en marcha el cronómetro, anota lo que vas haciendo y copia la fila a la pestaña <strong>esta_semana</strong>.</p>
+
+  <!-- CRONÓMETRO -->
+  <div class="card">
+    <div class="clock">
+      <div class="timer" id="timer">0:00:00</div>
+      <div class="nowline" id="nowline"></div>
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label>Proyecto</label>
+        <select id="proyecto">
+          <option value="iDoctus">iDoctus</option>
+          <option value="MICROCLI-MAC">MICROCLI-MAC</option>
+          <option value="SHIFT Technologies">SHIFT Technologies</option>
+          <option value="Medally">Medally</option>
+          <option value="Otros">Otros</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row" style="margin-top:16px;">
+      <div class="field">
+        <label>Descripción · qué estás haciendo</label>
+        <textarea id="descripcion" placeholder="Ej. banco de preguntas, reunión con..."></textarea>
+      </div>
+    </div>
+
+    <div class="times">
+      <div class="field">
+        <label>Hora inicio</label>
+        <input type="time" id="inicio">
+      </div>
+      <div class="field">
+        <label>Hora fin</label>
+        <input type="time" id="fin">
+      </div>
+    </div>
+
+    <div class="btns">
+      <button class="start" id="btnStart">▶ Start</button>
+      <button class="stop" id="btnStop" disabled>■ Stop</button>
+      <button class="reset" id="btnReset">Limpiar</button>
+    </div>
+    <p class="hint">El inicio y el fin se rellenan solos al pulsar Start/Stop, pero puedes editarlos a mano si hace falta.</p>
+  </div>
+
+  <!-- REGISTRO -->
+  <div class="card">
+    <div class="toolbar">
+      <h2>Filas registradas</h2>
+      <button class="copybtn" id="btnGuardar">+ Guardar fila actual</button>
+      <button class="copybtn" id="btnCopiarTodo" style="background:var(--card2);color:var(--txt);border:1px solid var(--line);">Copiar todo</button>
+      <button class="copybtn" id="btnBorrarTodo" style="background:none;color:var(--red);border:1px solid var(--line);">Borrar todo</button>
+    </div>
+    <table id="tabla">
+      <thead>
+        <tr>
+          <th>Día</th><th>Proyecto</th><th>Hora inicio</th><th>Hora fin</th><th>Total horas</th><th>Descripción</th><th></th>
+        </tr>
+      </thead>
+      <tbody id="tbody">
+        <tr class="empty"><td colspan="7">Aún no hay filas. Guarda una para poder copiarla al Excel.</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">Pulsa <strong>Copiar</strong> en una fila (o "Copiar todo") y pega directamente en la columna <strong>Día</strong> de la primera fila libre del Excel. Las columnas Día / Proyecto / Hora inicio / Hora fin / Total horas / Descripción se rellenan solas con el mismo formato.</p>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copiado ✓</div>
+
+<script>
+(function(){
+  var meses; // no usado, formato numérico
+  var startMs = null, endMs = null, tick = null;
+  var STORE_KEY = 'visorTrabajoDiario_filas';
+  var rows = cargar();
+
+  function persist(){
+    try{ localStorage.setItem(STORE_KEY, JSON.stringify(rows)); }catch(e){}
+  }
+  function cargar(){
+    try{ var v=localStorage.getItem(STORE_KEY); return v?JSON.parse(v):[]; }catch(e){ return []; }
+  }
+
+  var elTimer = document.getElementById('timer');
+  var elNow   = document.getElementById('nowline');
+  var elInicio= document.getElementById('inicio');
+  var elFin   = document.getElementById('fin');
+  var elProj  = document.getElementById('proyecto');
+  var elDesc  = document.getElementById('descripcion');
+
+  function pad(n){return (n<10?'0':'')+n;}
+
+  function fechaHoy(){ // dd/mm/yyyy
+    var d=new Date();
+    return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear();
+  }
+  function horaActual(){ // HH:MM
+    var d=new Date();
+    return pad(d.getHours())+':'+pad(d.getMinutes());
+  }
+  // Redondea una hora HH:MM al cuarto de hora más cercano (0,25 h)
+  function redondea15(hhmm){
+    if(!hhmm || hhmm.indexOf(':')<0) return hhmm;
+    var p=hhmm.split(':');
+    var tot=(+p[0])*60+(+p[1]);
+    tot=Math.round(tot/15)*15;
+    tot=((tot%1440)+1440)%1440; // mantener dentro de 0-24h
+    return pad(Math.floor(tot/60))+':'+pad(tot%60);
+  }
+  function horaActualRedondeada(){ return redondea15(horaActual()); }
+  function relojCompleto(){
+    var d=new Date();
+    var dias=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+    return dias[d.getDay()]+', '+fechaHoy()+' · '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+  }
+
+  // Reloj de hora actual siempre visible
+  setInterval(function(){ elNow.textContent = relojCompleto(); }, 1000);
+  elNow.textContent = relojCompleto();
+
+  function pintaTimer(ms){
+    var s=Math.floor(ms/1000);
+    var h=Math.floor(s/3600); s-=h*3600;
+    var m=Math.floor(s/60); s-=m*60;
+    elTimer.textContent = h+':'+pad(m)+':'+pad(s);
+  }
+
+  document.getElementById('btnStart').onclick=function(){
+    startMs=Date.now(); endMs=null;
+    elInicio.value=horaActualRedondeada();
+    elFin.value='';
+    elTimer.classList.add('run');
+    this.disabled=true;
+    document.getElementById('btnStop').disabled=false;
+    pintaTimer(0);
+    tick=setInterval(function(){ pintaTimer(Date.now()-startMs); },1000);
+  };
+
+  document.getElementById('btnStop').onclick=function(){
+    if(tick){clearInterval(tick); tick=null;}
+    endMs=Date.now();
+    elFin.value=horaActualRedondeada();
+    elTimer.classList.remove('run');
+    this.disabled=true;
+    document.getElementById('btnStart').disabled=false;
+  };
+
+  document.getElementById('btnReset').onclick=function(){
+    if(tick){clearInterval(tick); tick=null;}
+    startMs=endMs=null;
+    elInicio.value=''; elFin.value=''; elDesc.value='';
+    elTimer.textContent='0:00:00';
+    elTimer.classList.remove('run');
+    document.getElementById('btnStart').disabled=false;
+    document.getElementById('btnStop').disabled=true;
+  };
+
+  // Total horas en tramos de 0,25 h a partir de dos HH:MM (ya redondeadas a 15 min)
+  function totalHoras(ini,fin){
+    if(!ini||!fin) return '';
+    var a=redondea15(ini).split(':'), b=redondea15(fin).split(':');
+    var mi=(+a[0])*60+(+a[1]);
+    var mf=(+b[0])*60+(+b[1]);
+    var diff=mf-mi;
+    if(diff<0) diff+=24*60; // cruza medianoche
+    // forzar múltiplo de 15 min -> múltiplo de 0,25 h
+    diff=Math.round(diff/15)*15;
+    var h=diff/60;
+    return (Math.round(h*100)/100).toString().replace('.',','); // coma decimal (formato ES)
+  }
+
+  function render(){
+    var tb=document.getElementById('tbody');
+    tb.innerHTML='';
+    if(rows.length===0){
+      tb.innerHTML='<tr class="empty"><td colspan="7">Aún no hay filas. Guarda una para poder copiarla al Excel.</td></tr>';
+      return;
+    }
+    var opciones=['iDoctus','MICROCLI-MAC','SHIFT Technologies','Medally','Otros'];
+    rows.forEach(function(r,i){
+      var tr=document.createElement('tr');
+      var sel='<select class="celda-sel" data-idx="'+i+'" data-field="proyecto">'+
+        opciones.map(function(o){return '<option'+(o===r.proyecto?' selected':'')+'>'+o+'</option>';}).join('')+
+        '</select>';
+      tr.innerHTML='<td class="num" contenteditable data-idx="'+i+'" data-field="dia">'+r.dia+'</td>'+
+        '<td>'+sel+'</td>'+
+        '<td class="num" contenteditable data-idx="'+i+'" data-field="inicio">'+r.inicio+'</td>'+
+        '<td class="num" contenteditable data-idx="'+i+'" data-field="fin">'+r.fin+'</td>'+
+        '<td class="num total">'+r.total+'</td>'+
+        '<td contenteditable data-idx="'+i+'" data-field="desc">'+escapeHtml(r.desc)+'</td>'+
+        '<td style="white-space:nowrap;">'+
+          '<button class="copybtn" style="padding:6px 10px;font-size:12px;" data-copy="'+i+'">Copiar</button> '+
+          '<button class="del" data-del="'+i+'" title="Eliminar">✕</button>'+
+        '</td>';
+      tb.appendChild(tr);
+    });
+  }
+
+  function escapeHtml(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+  document.getElementById('btnGuardar').onclick=function(){
+    var ini=redondea15(elInicio.value), fin=redondea15(elFin.value);
+    if(!ini && !fin){ alert('Pon en marcha el cronómetro o rellena las horas antes de guardar.'); return; }
+    rows.push({
+      dia: fechaHoy(),
+      proyecto: elProj.value,
+      inicio: ini,
+      fin: fin,
+      total: totalHoras(ini,fin),
+      desc: elDesc.value.trim()
+    });
+    persist();
+    render();
+    document.getElementById('btnReset').click();
+  };
+
+  // fila -> TSV (una línea, tabulada) para pegar en Excel
+  function filaTSV(r){
+    return [r.dia, r.proyecto, r.inicio, r.fin, r.total, r.desc].join('\t');
+  }
+
+  function copiar(texto){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(texto).then(toast, fallbackCopy.bind(null,texto));
+    } else { fallbackCopy(texto); }
+  }
+  function fallbackCopy(texto){
+    var ta=document.createElement('textarea');
+    ta.value=texto; document.body.appendChild(ta); ta.select();
+    try{document.execCommand('copy'); toast();}catch(e){alert('Copia manual:\n\n'+texto);}
+    document.body.removeChild(ta);
+  }
+  var toastEl=document.getElementById('toast');
+  function toast(){ toastEl.classList.add('show'); setTimeout(function(){toastEl.classList.remove('show');},1400); }
+
+  document.getElementById('tbody').addEventListener('click',function(e){
+    var c=e.target.getAttribute('data-copy');
+    var d=e.target.getAttribute('data-del');
+    if(c!==null){ copiar(filaTSV(rows[c])); }
+    if(d!==null){ rows.splice(+d,1); persist(); render(); }
+  });
+
+  // Editar filas: celdas de texto (contenteditable) y selector de proyecto
+  document.getElementById('tbody').addEventListener('blur',function(e){
+    var idx=e.target.getAttribute('data-idx');
+    var field=e.target.getAttribute('data-field');
+    if(idx===null || !field) return;
+    var r=rows[+idx];
+    var val=e.target.textContent.trim();
+    if(field==='inicio' || field==='fin'){
+      val=redondea15(val);
+      r[field]=val;
+      e.target.textContent=val;            // refleja el redondeo
+      r.total=totalHoras(r.inicio,r.fin);
+      var totalCell=e.target.parentNode.querySelector('.total');
+      if(totalCell) totalCell.textContent=r.total;
+    } else {
+      r[field]=val;
+    }
+    persist();
+  },true);
+  document.getElementById('tbody').addEventListener('change',function(e){
+    if(!e.target.classList.contains('celda-sel')) return;
+    var idx=e.target.getAttribute('data-idx');
+    rows[+idx].proyecto=e.target.value;
+    persist();
+  });
+
+  document.getElementById('btnCopiarTodo').onclick=function(){
+    if(rows.length===0){ alert('No hay filas que copiar.'); return; }
+    copiar(rows.map(filaTSV).join('\n'));
+  };
+
+  document.getElementById('btnBorrarTodo').onclick=function(){
+    if(rows.length===0) return;
+    if(confirm('¿Borrar todas las filas registradas? Esto no se puede deshacer.')){
+      rows=[]; persist(); render();
+    }
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
